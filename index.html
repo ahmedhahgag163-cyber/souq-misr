@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سوق مصر — منصة الإعلانات المبوبة ولوحة التحكم الكاملة</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-xs"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)]">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="switchView('marketplace')">
+        <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-lg shadow-sm">
+          س
+        </div>
+        <div class="leading-tight">
+          <div class="font-bold text-base tracking-tight">سوق مصر</div>
+          <div class="text-xs text-[var(--muted-foreground)] hidden sm:block">منصة الإعلانات المبوبة</div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <nav class="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
+        <button id="nav-marketplace" onclick="switchView('marketplace')"
+          class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors whitespace-nowrap">
+          المتجر
+        </button>
+        <button id="nav-admin" onclick="switchView('admin')"
+          class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors whitespace-nowrap flex items-center gap-1.5">
+          <span>لوحة التحكم</span>
+          <span id="admin-alert-badge" class="hidden px-1.5 py-0.5 text-xs rounded-full bg-[var(--warning)] text-[var(--background)] font-bold">0</span>
+        </button>
+      </nav>
+
+      <!-- User & Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="auth-btn" onclick="openAuthModal()"
+          class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] transition-colors whitespace-nowrap">
+          تسجيل الدخول
+        </button>
+        <button onclick="openAddModal()"
+          class="px-3 sm:px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity flex items-center gap-1 whitespace-nowrap">
+          <span>+</span>
+          <span class="hidden sm:inline">أضف إعلانك</span>
+          <span class="sm:hidden">إعلان</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active User Quota Bar -->
+  <div id="user-quota-bar" class="hidden bg-[var(--card)] border-b border-[var(--border)]">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-3 flex-wrap">
+        <span>أهلاً، <strong id="bar-user-name"></strong></span>
+        <span class="text-[var(--muted-foreground)]">|</span>
+        <span>إعلانات مجانية متبقية: <strong id="bar-free-left" class="text-[var(--success)]">0</strong></span>
+        <span class="text-[var(--muted-foreground)]">|</span>
+        <span>رصيد إعلانات مدفوعة: <strong id="bar-paid-left" class="text-[var(--primary)]">0</strong></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openPaymentModal()" class="px-2.5 py-1 rounded-md bg-[var(--primary)]/15 text-[var(--primary)] font-semibold hover:opacity-80">
+          شحن باقة (إنستاباي / محفظة)
+        </button>
+        <button onclick="logout()" class="text-[var(--muted-foreground)] hover:text-[var(--error)]">خروج</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 py-5">
+
+    <!-- ==================== MARKETPLACE VIEW ==================== -->
+    <section id="view-marketplace" class="space-y-5">
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-5">
+            <input id="search-input" type="text" placeholder="ابحث عن سيارة، شقة، موبايل، أو خدمة..."
+              oninput="renderMarketplace()"
+              class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <div class="md:col-span-3">
+            <select id="gov-filter" onchange="renderMarketplace()"
+              class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+              <option value="all">كل المحافظات</option>
+              <option value="القاهرة">القاهرة</option>
+              <option value="الجيزة">الجيزة</option>
+              <option value="الإسكندرية">الإسكندرية</option>
+              <option value="الدقهلية">الدقهلية (المنصورة)</option>
+              <option value="الشرقية">الشرقية</option>
+              <option value="القليوبية">القليوبية</option>
+              <option value="الغربية">الغربية (طنطا)</option>
+              <option value="أسيوط">أسيوط</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <select id="sort-filter" onchange="renderMarketplace()"
+              class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+              <option value="newest">الأحدث</option>
+              <option value="price_asc">الأقل سعراً</option>
+              <option value="price_desc">الأعلى سعراً</option>
+            </select>
+          </div>
+          <div class="md:col-span-2 flex items-center">
+            <button onclick="resetFilters()"
+              class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-xs sm:text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] transition-colors">
+              مسح الفلاتر
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Pills -->
+        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Info Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div class="text-[var(--muted-foreground)]">
+          إجمالي الإعلانات المتاحة: <span id="results-count" class="font-bold text-[var(--foreground)]">0</span> إعلان
+        </div>
+        <div class="flex items-center gap-4 text-xs">
+          <button onclick="openPaymentModal()" class="text-[var(--primary)] font-semibold hover:underline">
+            ⚡ باقات التمييز والشحن (إنستاباي / محفظة)
+          </button>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none text-[var(--muted-foreground)]">
+            <input id="only-favs" type="checkbox" onchange="renderMarketplace()" class="accent-[var(--primary)]" />
+            المفضلة (<span id="fav-count">0</span>)
+          </label>
+        </div>
+      </div>
+
+      <!-- Listings Grid -->
+      <div id="listings-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+      <!-- Empty State -->
+      <div id="marketplace-empty" class="hidden text-center py-14 bg-[var(--card)] border border-[var(--border)] rounded-xl">
+        <div class="text-3xl mb-2">🔍</div>
+        <div class="font-semibold text-base mb-1">لا توجد إعلانات مطابقة لبحثك</div>
+        <p class="text-xs text-[var(--muted-foreground)] mb-4">جرّب تغيير الكلمة المفتاحية أو المحافظة أو القسم</p>
+        <button onclick="resetFilters()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">
+          عرض جميع الإعلانات
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN DASHBOARD VIEW ==================== -->
+    <section id="view-admin" class="hidden space-y-5">
+
+      <!-- Header row -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-bold">لوحة تحكم الإدارة — سوق مصر</h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">تحكم كامل في الإعلانات، طلبات الدفع (إنستاباي / محفظة)، المستخدمين، والإعدادات</p>
+        </div>
+        <button onclick="resetDemoData()"
+          class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">
+          إعادة ضبط البيانات التجريبية
+        </button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div id="admin-kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+      <!-- Chart Card -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-sm">توزيع الإعلانات حسب الأقسام</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">مباشر</span>
+        </div>
+        <div id="admin-chart" class="w-full overflow-x-auto"></div>
+      </div>
+
+      <!-- Admin Sub-Tabs -->
+      <div class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto no-scrollbar">
+        <button onclick="switchAdminTab('payments')" id="tab-payments"
+          class="admin-tab px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+          طلبات الدفع (إنستاباي/محفظة) <span id="payments-badge" class="mr-1 px-1.5 py-0.5 text-xs rounded-full bg-[var(--warning)] text-[var(--background)] font-bold hidden">0</span>
+        </button>
+        <button onclick="switchAdminTab('ads')" id="tab-ads"
+          class="admin-tab px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+          إدارة الإعلانات
+        </button>
+        <button onclick="switchAdminTab('users')" id="tab-users"
+          class="admin-tab px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+          المستخدمون
+        </button>
+        <button onclick="switchAdminTab('reports')" id="tab-reports"
+          class="admin-tab px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+          البلاغات <span id="reports-badge" class="mr-1 px-1.5 py-0.5 text-xs rounded-full bg-[var(--error)] text-[var(--background)] font-bold hidden">0</span>
+        </button>
+        <button onclick="switchAdminTab('settings')" id="tab-settings"
+          class="admin-tab px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+          الإعدادات والباقات
+        </button>
+      </div>
+
+      <!-- Admin Tab: Payments -->
+      <div id="admin-tab-payments" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
+        <table class="w-full text-sm text-right min-w-[700px]">
+          <thead class="bg-[var(--background)] text-[var(--muted-foreground)] text-xs border-b border-[var(--border)]">
+            <tr>
+              <th class="px-4 py-3 font-medium">المستخدم</th>
+              <th class="px-4 py-3 font-medium">الباقة المطلوبة</th>
+              <th class="px-4 py-3 font-medium">المبلغ</th>
+              <th class="px-4 py-3 font-medium">الطريقة / رقم المحوّل</th>
+              <th class="px-4 py-3 font-medium">الحالة</th>
+              <th class="px-4 py-3 font-medium">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="admin-payments-tbody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+
+      <!-- Admin Tab: Ads -->
+      <div id="admin-tab-ads" class="hidden space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="setAdminAdFilter('all')" id="adfilter-all" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">الكل</button>
+          <button onclick="setAdminAdFilter('pending')" id="adfilter-pending" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">قيد المراجعة</button>
+          <button onclick="setAdminAdFilter('active')" id="adfilter-active" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">نشط</button>
+          <button onclick="setAdminAdFilter('rejected')" id="adfilter-rejected" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">مرفوض</button>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
+          <table class="w-full text-sm text-right min-w-[700px]">
+            <thead class="bg-[var(--background)] text-[var(--muted-foreground)] text-xs border-b border-[var(--border)]">
+              <tr>
+                <th class="px-4 py-3 font-medium">الإعلان</th>
+                <th class="px-4 py-3 font-medium">القسم</th>
+                <th class="px-4 py-3 font-medium">المحافظة</th>
+                <th class="px-4 py-3 font-medium">السعر</th>
+                <th class="px-4 py-3 font-medium">الحالة</th>
+                <th class="px-4 py-3 font-medium">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="admin-ads-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Tab: Users -->
+      <div id="admin-tab-users" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
+        <table class="w-full text-sm text-right min-w-[680px]">
+          <thead class="bg-[var(--background)] text-[var(--muted-foreground)] text-xs border-b border-[var(--border)]">
+            <tr>
+              <th class="px-4 py-3 font-medium">الاسم</th>
+              <th class="px-4 py-3 font-medium">رقم الموبايل</th>
+              <th class="px-4 py-3 font-medium">مجاني مستخدم</th>
+              <th class="px-4 py-3 font-medium">رصيد مدفوع</th>
+              <th class="px-4 py-3 font-medium">الحالة</th>
+              <th class="px-4 py-3 font-medium">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+
+      <!-- Admin Tab: Reports -->
+      <div id="admin-tab-reports" class="hidden space-y-3">
+        <div id="admin-reports-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Admin Tab: Settings -->
+      <div id="admin-tab-settings" class="hidden">
+        <form onsubmit="saveSettings(event)" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 max-w-2xl space-y-4 text-sm">
+          <h3 class="font-bold text-base border-b border-[var(--border)] pb-2">إعدادات الدفع والحد المجاني</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">رقم إنستاباي / المحفظة الإلكترونية</label>
+              <input required id="set-phone" type="text" class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">عدد الإعلانات المجانية لكل مستخدم</label>
+              <input required id="set-free-limit" type="number" min="0" class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">سعر باقة 1 إعلان إضافي (ج.م)</label>
+              <input required id="set-pkg-1" type="number" min="1" class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">سعر باقة 5 إعلانات (ج.م)</label>
+              <input required id="set-pkg-5" type="number" min="1" class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">سعر باقة التمييز + 10 إعلانات (ج.م)</label>
+              <input required id="set-pkg-10" type="number" min="1" class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+          </div>
+          <div class="pt-2">
+            <button type="submit" class="px-5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">
+              حفظ الإعدادات
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== AUTH MODAL ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-[var(--border)]">
+        <h3 class="font-bold text-base">تسجيل الدخول / إنشاء حساب</h3>
+        <button onclick="closeAuthModal()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleAuth(event)" class="p-4 space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">الاسم الكامل (مطلوب للحساب الجديد)</label>
+          <input id="auth-name" type="text" placeholder="مثال: محمود أحمد"
+            class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">رقم الموبايل</label>
+          <input required id="auth-phone" type="tel" placeholder="01012345678"
+            class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] p-2.5 rounded-lg border border-[var(--border)] leading-relaxed">
+          • إذا كان الرقم مسجلاً سيتم دخولك مباشرة.<br />
+          • إذا كان الرقم جديداً سيتم إنشاء حساب مجاني يمنحك <strong id="auth-free-limit-txt">2</strong> إعلانات مجانية.
+        </div>
+        <button type="submit" class="w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90">
+          دخول / إنشاء حساب
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== PAYMENT MODAL (INSTAPAY / WALLET) ==================== -->
+  <div id="payment-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between p-4 border-b border-[var(--border)]">
+        <h3 class="font-bold text-base">شحن باقة إعلانات (إنستاباي / محفظة)</h3>
+        <button onclick="closePaymentModal()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handlePaymentRequest(event)" class="p-4 space-y-4 text-sm">
+        <!-- Transfer Number Box -->
+        <div class="p-3.5 rounded-xl bg-[var(--primary)]/10 border border-[var(--primary)]/30 space-y-1.5">
+          <div class="text-xs text-[var(--muted-foreground)]">حوّل المبلغ عبر <strong>إنستاباي</strong> أو <strong>محفظة إلكترونية</strong> على الرقم التالي:</div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="pay-target-phone" class="font-mono text-xl font-bold text-[var(--primary)] tracking-wider">01554601665</span>
+            <button type="button" onclick="copyPayPhone()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">
+              نسخ الرقم
+            </button>
+          </div>
+        </div>
+
+        <!-- Package Choice -->
+        <div class="space-y-2">
+          <label class="block text-xs text-[var(--muted-foreground)]">اختر الباقة:</label>
+          <div id="payment-packages" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Method -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">طريقة التحويل</label>
+            <select id="pay-method" class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]">
+              <option value="إنستاباي (InstaPay)">إنستاباي (InstaPay)</option>
+              <option value="فودافون كاش">فودافون كاش</option>
+              <option value="أورنج كاش">أورنج كاش</option>
+              <option value="اتصالات كاش">اتصالات كاش</option>
+              <option value="WE Pay">WE Pay</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">الرقم الذي تم التحويل منه</label>
+            <input required id="pay-sender" type="tel" placeholder="010xxxxxxxx"
+              class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">رقم العملية / المرجع (اختياري)</label>
+          <input id="pay-ref" type="text" placeholder="مثال: TXN-984512"
+            class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closePaymentModal()" class="px-4 py-2 rounded-lg border border-[var(--border)] text-xs font-medium">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-[var(--success)] text-[var(--background)] text-xs font-semibold hover:opacity-90">
+            تأكيد إرسال التحويل
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ADD AD MODAL ==================== -->
+  <div id="add-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between p-4 border-b border-[var(--border)]">
+        <h3 class="font-bold text-base">إضافة إعلان جديد</h3>
+        <button onclick="closeAddModal()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xl leading-none">&times;</button>
+      </div>
+      <form id="add-ad-form" onsubmit="handleCreateAd(event)" class="p-4 space-y-3 text-sm">
+        <div id="add-quota-notice" class="p-2.5 rounded-lg text-xs border"></div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">عنوان الإعلان</label>
+          <input required id="new-title" type="text" placeholder="مثال: تويوتا كورولا 2022 فابريكا بالكامل"
+            class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">القسم</label>
+            <select required id="new-category"
+              class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]">
+              <option value="سيارات">سيارات</option>
+              <option value="عقارات">عقارات</option>
+              <option value="موبايلات">موبايلات</option>
+              <option value="إلكترونيات">إلكترونيات</option>
+              <option value="أثاث ومنزل">أثاث ومنزل</option>
+              <option value="وظائف">وظائف</option>
+              <option value="خدمات">خدمات</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">المحافظة</label>
+            <select required id="new-gov"
+              class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]">
+              <option value="القاهرة">القاهرة</option>
+              <option value="الجيزة">الجيزة</option>
+              <option value="الإسكندرية">الإسكندرية</option>
+              <option value="الدقهلية">الدقهلية</option>
+              <option value="الشرقية">الشرقية</option>
+              <option value="القليوبية">القليوبية</option>
+              <option value="الغربية">الغربية</option>
+              <option value="أسيوط">أسيوط</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">السعر (ج.م)</label>
+          <input required id="new-price" type="number" min="0" placeholder="250000"
+            class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">التفاصيل</label>
+          <textarea required id="new-desc" rows="3" placeholder="اكتب حالة السلعة والمواصفات..."
+            class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] focus:outline-none focus:border-[var(--primary)]"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-lg border border-[var(--border)] text-xs font-medium">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">نشر الإعلان</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DETAIL MODAL ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
+    <div id="detail-modal-content" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'souq_misr_state_v2';
+
+    const CATEGORIES = [
+      { id: 'all', name: 'الكل', icon: '🏪' },
+      { id: 'سيارات', name: 'سيارات', icon: '🚗' },
+      { id: 'عقارات', name: 'عقارات', icon: '🏢' },
+      { id: 'موبايلات', name: 'موبايلات', icon: '📱' },
+      { id: 'إلكترونيات', name: 'إلكترونيات', icon: '💻' },
+      { id: 'أثاث ومنزل', name: 'أثاث ومنزل', icon: '🛋️' },
+      { id: 'وظائف', name: 'وظائف', icon: '💼' },
+      { id: 'خدمات', name: 'خدمات', icon: '🛠️' }
+    ];
+
+    const CAT_ICONS = {
+      'سيارات': '🚗', 'عقارات': '🏢', 'موبايلات': '📱',
+      'إلكترونيات': '💻', 'أثاث ومنزل': '🛋️', 'وظائف': '💼', 'خدمات': '🛠️'
+    };
+
+    const CAT_COLORS = {
+      'سيارات': 'var(--chart-1)', 'عقارات': 'var(--chart-2)', 'موبايلات': 'var(--chart-3)',
+      'إلكترونيات': 'var(--chart-4)', 'أثاث ومنزل': 'var(--chart-5)', 'وظائف': 'var(--chart-6)', 'خدمات': 'var(--primary)'
+    };
+
+    const DEFAULT_STATE = {
+      settings: {
+        paymentPhone: '01554601665',
+        freeAdsLimit: 2,
+        pkg1Price: 50,
+        pkg5Price: 180,
+        pkg10Price: 300
+      },
+      currentUserId: null,
+      listings: [
+        {
+          id: 1, title: 'هيونداي إلنترا CN7 موديل 2023 فئة ثالثة', category: 'سيارات',
+          price: 1180000, gov: 'القاهرة', area: 'مدينة نصر', seller: 'أحمد الشناوي',
+          phone: '01012345678', status: 'active', featured: true, date: 'منذ ساعتين',
+          desc: 'فابريكا بالكامل بره وجوه، عداد 28 ألف كم، صيانات توكيل منتظمة، رخصة سارية سنة ونصف، المعاينة مدينة نصر.'
+        },
+        {
+          id: 2, title: 'شقة 160 متر للبيع بالتجمع الخامس – استلام فوري', category: 'عقارات',
+          price: 4200000, gov: 'القاهرة', area: 'التجمع الخامس', seller: 'شركة النيل العقارية',
+          phone: '01122334455', status: 'active', featured: true, date: 'منذ 4 ساعات',
+          desc: 'شقة 3 غرف + ريسيبشن 3 قطع + 2 حمام + مطبخ، تشطيب الترا سوبر لوكس، دور ثالث، فيو مفتوح على حديقة.'
+        },
+        {
+          id: 3, title: 'آيفون 15 برو ماكس 256 جيجا تيتانيوم طبيعي', category: 'موبايلات',
+          price: 54500, gov: 'الجيزة', area: 'المهندسين', seller: 'كريم عادل',
+          phone: '01234567890', status: 'active', featured: false, date: 'منذ 5 ساعات',
+          desc: 'حالة كسر الزيرو، بطارية 98%، شامل العلبة والكابل الأصلي، بدون أي خدوش.'
+        },
+        {
+          id: 4, title: 'لاب توب Dell XPS 15 الجيل 12 – رام 32 جيجا', category: 'إلكترونيات',
+          price: 48000, gov: 'الإسكندرية', area: 'سموحة', seller: 'يوسف مصطفى',
+          phone: '01099887766', status: 'active', featured: false, date: 'منذ يوم',
+          desc: 'معالج Core i7، كارت شاشة RTX 3050، هارد 1TB SSD، مناسب للمونتاج والبرمجة، استخدام خفيف.'
+        },
+        {
+          id: 5, title: 'غرفة نوم كاملة مودرن خشب زان أحمر', category: 'أثاث ومنزل',
+          price: 36000, gov: 'الدقهلية', area: 'المنصورة', seller: 'معرض الدلتا للموبيليا',
+          phone: '01555667788', status: 'active', featured: false, date: 'منذ يوم',
+          desc: 'دولاب جرار 260 سم + سرير 160 + 2 كومود + تسريحة، دهان دوكو فرن، التوصيل متاح لجميع المحافظات.'
+        },
+        {
+          id: 6, title: 'خدمات نقل عفش وأثاث مع الفك والتركيب والتغليف', category: 'خدمات',
+          price: 2500, gov: 'الجيزة', area: 'الشيخ زايد', seller: 'الأمانة لنقل الأثاث',
+          phone: '01199881122', status: 'pending', featured: false, date: 'منذ 30 دقيقة',
+          desc: 'سيارات مغلقة مجهزة، ونش هيدروليك لرفع الأثاث، فنيين نجارة وتكييف، دقة في المواعيد.'
+        }
+      ],
+      users: [
+        { id: 1, name: 'أحمد الشناوي', phone: '01012345678', gov: 'القاهرة', freeUsed: 1, paidCredits: 3, verified: true, banned: false },
+        { id: 2, name: 'كريم عادل', phone: '01234567890', gov: 'الجيزة', freeUsed: 2, paidCredits: 0, verified: false, banned: false },
+        { id: 3, name: 'يوسف مصطفى', phone: '01099887766', gov: 'الإسكندرية', freeUsed: 1, paidCredits: 1, verified: true, banned: false }
+      ],
+      payments: [
+        {
+          id: 501, userId: 2, userName: 'كريم عادل', pkgName: 'باقة 5 إعلانات',
+          credits: 5, amount: 180, method: 'إنستاباي (InstaPay)', senderPhone: '01234567890',
+          ref: 'IP-77412', date: 'منذ 15 دقيقة', status: 'pending'
+        }
+      ],
+      reports: [
+        { id: 101, listingId: 3, reason: 'السعر غير مطابق للسوق أو مبالغ فيه', reporter: 'محمود السيد', date: 'منذ 3 ساعات', status: 'open' }
+      ],
+      favorites: [1],
+      nextId: 10
+    };
+
+    let state = loadState();
+    let currentView = 'marketplace';
+    let currentCategory = 'all';
+    let currentAdminTab = 'payments';
+    let currentAdminAdFilter = 'all';
+    let selectedPkgIdx = 1;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getPackages() {
+      return [
+        { name: 'إعلان واحد إضافي', credits: 1, price: state.settings.pkg1Price },
+        { name: 'باقة 5 إعلانات', credits: 5, price: state.settings.pkg5Price },
+        { name: 'باقة 10 إعلانات', credits: 10, price: state.settings.pkg10Price }
+      ];
+    }
+
+    function getCurrentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
+
+    function formatPrice(val) {
+      return Number(val || 0).toLocaleString('ar-EG') + ' ج.م';
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-[var(--error)]' : type === 'warning' ? 'bg-[var(--warning)]' : 'bg-[var(--success)]';
+      el.className = `${bg} text-[var(--background)] px-3.5 py-2.5 rounded-lg text-xs font-semibold shadow-lg transition-opacity duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function updateUserUI() {
+      const user = getCurrentUser();
+      const authBtn = document.getElementById('auth-btn');
+      const bar = document.getElementById('user-quota-bar');
+      if (user) {
+        authBtn.textContent = user.name.split(' ')[0];
+        bar.classList.remove('hidden');
+        document.getElementById('bar-user-name').textContent = user.name;
+        const freeLeft = Math.max(0, state.settings.freeAdsLimit - user.freeUsed);
+        document.getElementById('bar-free-left').textContent = freeLeft;
+        document.getElementById('bar-paid-left').textContent = user.paidCredits;
+      } else {
+        authBtn.textContent = 'تسجيل الدخول';
+        bar.classList.add('hidden');
+      }
+    }
+
+    function updateBadges() {
+      const pendingAds = state.listings.filter(l => l.status === 'pending').length;
+      const pendingPays = state.payments.filter(p => p.status === 'pending').length;
+      const totalAdminAlerts = pendingAds + pendingPays;
+
+      const adminBadge = document.getElementById('admin-alert-badge');
+      adminBadge.textContent = totalAdminAlerts;
+      adminBadge.classList.toggle('hidden', totalAdminAlerts === 0);
+
+      const payBadge = document.getElementById('payments-badge');
+      payBadge.textContent = pendingPays;
+      payBadge.classList.toggle('hidden', pendingPays === 0);
+
+      const openReports = state.reports.filter(r => r.status === 'open').length;
+      const rBadge = document.getElementById('reports-badge');
+      rBadge.textContent = openReports;
+      rBadge.classList.toggle('hidden', openReports === 0);
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById('view-marketplace').classList.toggle('hidden', view !== 'marketplace');
+      document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
+
+      const navM = document.getElementById('nav-marketplace');
+      const navA = document.getElementById('nav-admin');
+      if (view === 'marketplace') {
+        navM.className = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors whitespace-nowrap';
+        navA.className = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors whitespace-nowrap flex items-center gap-1.5';
+        renderMarketplace();
+      } else {
+        navA.className = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors whitespace-nowrap flex items-center gap-1.5';
+        navM.className = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors whitespace-nowrap';
+        renderAdmin();
+      }
+      updateBadges();
+      updateUserUI();
+    }
+
+    // ==================== AUTH ====================
+    function openAuthModal() {
+      document.getElementById('auth-free-limit-txt').textContent = state.settings.freeAdsLimit;
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+
+    function handleAuth(e) {
+      e.preventDefault();
+      const name = document.getElementById('auth-name').value.trim();
+      const phone = document.getElementById('auth-phone').value.trim();
+      let user = state.users.find(u => u.phone === phone);
+      if (user) {
+        if (user.banned) { showToast('هذا الحساب محظور من الإدارة', 'error'); return; }
+        state.currentUserId = user.id;
+        showToast('أهلاً بعودتك، ' + user.name);
+      } else {
+        if (!name) { showToast('من فضلك أدخل اسمك لإنشاء حساب جديد', 'warning'); return; }
+        user = {
+          id: Date.now(), name, phone, gov: 'القاهرة',
+          freeUsed: 0, paidCredits: 0, verified: false, banned: false
+        };
+        state.users.unshift(user);
+        state.currentUserId = user.id;
+        showToast(`تم إنشاء حسابك! لديك ${state.settings.freeAdsLimit} إعلانات مجانية`);
+      }
+      saveState();
+      closeAuthModal();
+      updateUserUI();
+    }
+
+    function logout() {
+      state.currentUserId = null;
+      saveState();
+      updateUserUI();
+      showToast('تم تسجيل الخروج', 'warning');
+    }
+
+    // ==================== PAYMENT MODAL ====================
+    function openPaymentModal() {
+      if (!getCurrentUser()) {
+        showToast('سجّل الدخول أولاً لشحن الباقة', 'warning');
+        openAuthModal();
+        return;
+      }
+      document.getElementById('pay-target-phone').textContent = state.settings.paymentPhone;
+      renderPaymentPackages();
+      document.getElementById('payment-modal').classList.remove('hidden');
+    }
+    function closePaymentModal() { document.getElementById('payment-modal').classList.add('hidden'); }
+
+    function renderPaymentPackages() {
+      const pkgs = getPackages();
+      document.getElementById('payment-packages').innerHTML = pkgs.map((p, idx) => `
+        <button type="button" onclick="selectedPkgIdx=${idx}; renderPaymentPackages()"
+          class="p-3 rounded-xl border text-right transition-colors ${idx === selectedPkgIdx ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--border)] bg-[var(--background)]'}">
+          <div class="font-bold text-xs">${p.name}</div>
+          <div class="text-sm font-bold text-[var(--primary)] mt-1">${formatPrice(p.price)}</div>
+        </button>
+      `).join('');
+    }
+
+    function copyPayPhone() {
+      navigator.clipboard?.writeText(state.settings.paymentPhone);
+      showToast('تم نسخ الرقم: ' + state.settings.paymentPhone);
+    }
+
+    function handlePaymentRequest(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      const pkg = getPackages()[selectedPkgIdx];
+      state.payments.unshift({
+        id: Date.now(),
+        userId: user.id,
+        userName: user.name,
+        pkgName: pkg.name,
+        credits: pkg.credits,
+        amount: pkg.price,
+        method: document.getElementById('pay-method').value,
+        senderPhone: document.getElementById('pay-sender').value.trim(),
+        ref: document.getElementById('pay-ref').value.trim() || '-',
+        date: 'الآن',
+        status: 'pending'
+      });
+      saveState();
+      closePaymentModal();
+      updateBadges();
+      showToast('تم إرسال طلب التحويل للمراجعة! فعّله من لوحة التحكم');
+      if (currentView === 'admin') renderAdmin();
+    }
+
+    // ==================== MARKETPLACE ====================
+    function renderCategoryPills() {
+      document.getElementById('category-pills').innerHTML = CATEGORIES.map(cat => {
+        const active = currentCategory === cat.id;
+        return `<button onclick="selectCategory('${cat.id}')"
+          class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-colors flex items-center gap-1.5 ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+              : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'
+          }">
+          <span>${cat.icon}</span><span>${cat.name}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function selectCategory(catId) {
+      currentCategory = catId;
+      renderCategoryPills();
+      renderMarketplace();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('gov-filter').value = 'all';
+      document.getElementById('sort-filter').value = 'newest';
+      document.getElementById('only-favs').checked = false;
+      currentCategory = 'all';
+      renderCategoryPills();
+      renderMarketplace();
+    }
+
+    function toggleFav(id, e) {
+      e.stopPropagation();
+      const idx = state.favorites.indexOf(id);
+      if (idx === -1) { state.favorites.push(id); showToast('تمت الإضافة إلى المفضلة'); }
+      else { state.favorites.splice(idx, 1); showToast('تمت الإزالة من المفضلة', 'warning'); }
+      saveState();
+      renderMarketplace();
+    }
+
+    function renderMarketplace() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const gov = document.getElementById('gov-filter').value;
+      const sort = document.getElementById('sort-filter').value;
+      const onlyFavs = document.getElementById('only-favs').checked;
+
+      let items = state.listings.filter(l => l.status === 'active');
+      if (currentCategory !== 'all') items = items.filter(l => l.category === currentCategory);
+      if (gov !== 'all') items = items.filter(l => l.gov === gov);
+      if (query) items = items.filter(l => (l.title + ' ' + l.desc + ' ' + l.area + ' ' + l.category).toLowerCase().includes(query));
+      if (onlyFavs) items = items.filter(l => state.favorites.includes(l.id));
+
+      items.sort((a, b) => {
+        if (b.featured !== a.featured) return b.featured ? 1 : -1;
+        if (sort === 'price_asc') return a.price - b.price;
+        if (sort === 'price_desc') return b.price - a.price;
+        return b.id - a.id;
+      });
+
+      document.getElementById('results-count').textContent = items.length;
+      document.getElementById('fav-count').textContent = state.favorites.length;
+
+      const grid = document.getElementById('listings-grid');
+      const empty = document.getElementById('marketplace-empty');
+
+      if (items.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = items.map(item => {
+        const isFav = state.favorites.includes(item.id);
+        const icon = CAT_ICONS[item.category] || '📦';
+        return `
+          <article onclick="openDetailModal(${item.id})"
+            class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden cursor-pointer hover:border-[var(--primary)] transition-all flex flex-col">
+            <div class="h-36 bg-[var(--background)] relative flex items-center justify-center border-b border-[var(--border)]">
+              <span class="text-5xl select-none">${icon}</span>
+              ${item.featured ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-[var(--warning)] text-[var(--background)] text-xs font-bold">مميز ⭐</span>` : ''}
+              <button onclick="toggleFav(${item.id}, event)"
+                class="absolute top-2.5 left-2.5 w-8 h-8 rounded-full bg-[var(--card)] border border-[var(--border)] flex items-center justify-center text-sm hover:scale-105 transition-transform">
+                ${isFav ? '❤️' : '🤍'}
+              </button>
+              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-[var(--card)]/90 border border-[var(--border)] text-xs text-[var(--muted-foreground)]">${item.category}</span>
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col gap-2">
+              <h3 class="font-semibold text-sm leading-snug line-clamp-2 min-h-[2.5rem]">${item.title}</h3>
+              <div class="font-bold text-base text-[var(--primary)]">${formatPrice(item.price)}</div>
+              <div class="mt-auto pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span>📍 ${item.gov}${item.area ? ' - ' + item.area : ''}</span>
+                <span>${item.date}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ==================== ADD AD MODAL ====================
+    function openAddModal() {
+      const user = getCurrentUser();
+      if (!user) {
+        showToast('سجّل الدخول أولاً لإضافة إعلان', 'warning');
+        openAuthModal();
+        return;
+      }
+      const freeLeft = Math.max(0, state.settings.freeAdsLimit - user.freeUsed);
+      const notice = document.getElementById('add-quota-notice');
+      if (freeLeft > 0) {
+        notice.className = 'p-2.5 rounded-lg text-xs border border-[var(--success)]/30 bg-[var(--success)]/10 text-[var(--success)]';
+        notice.textContent = `سيتم خصم إعلان مجاني واحد (المتبقي لك: ${freeLeft - 1} مجاني).`;
+      } else if (user.paidCredits > 0) {
+        notice.className = 'p-2.5 rounded-lg text-xs border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)]';
+        notice.textContent = `انتهت إعلاناتك المجانية. سيتم الخصم من رصيدك المدفوع (المتبقي: ${user.paidCredits - 1}).`;
+      } else {
+        showToast('انتهى رصيد الإعلانات المجانية! اشحن باقة عبر إنستاباي أو المحفظة', 'warning');
+        openPaymentModal();
+        return;
+      }
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+    function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+
+    function handleCreateAd(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      const freeLeft = Math.max(0, state.settings.freeAdsLimit - user.freeUsed);
+      if (freeLeft > 0) user.freeUsed++;
+      else if (user.paidCredits > 0) user.paidCredits--;
+      else { closeAddModal(); openPaymentModal(); return; }
+
+      state.listings.unshift({
+        id: state.nextId++,
+        title: document.getElementById('new-title').value.trim(),
+        category: document.getElementById('new-category').value,
+        gov: document.getElementById('new-gov').value,
+        area: '',
+        price: Number(document.getElementById('new-price').value),
+        phone: user.phone,
+        seller: user.name,
+        desc: document.getElementById('new-desc').value.trim(),
+        status: 'pending',
+        featured: false,
+        date: 'الآن'
+      });
+      saveState();
+      document.getElementById('add-ad-form').reset();
+      closeAddModal();
+      updateBadges();
+      updateUserUI();
+      showToast('تم إرسال الإعلان للمراجعة! يمكنك قبوله من لوحة التحكم');
+      if (currentView === 'admin') renderAdmin();
+    }
+
+    // ==================== DETAIL MODAL ====================
+    function openDetailModal(id) {
+      const item = state.listings.find(l => l.id === id);
+      if (!item) return;
+      const icon = CAT_ICONS[item.category] || '📦';
+      document.getElementById('detail-modal-content').innerHTML = `
+        <div class="flex items-center justify-between p-4 border-b border-[var(--border)]">
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${icon} ${item.category}</span>
+          <button onclick="closeDetailModal()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xl leading-none">&times;</button>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="h-44 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-7xl">${icon}</div>
+          <div>
+            <h2 class="text-lg font-bold leading-snug">${item.title}</h2>
+            <div class="text-xl font-bold text-[var(--primary)] mt-1">${formatPrice(item.price)}</div>
+          </div>
+          <div class="flex flex-wrap gap-3 text-xs text-[var(--muted-foreground)]">
+            <span>📍 ${item.gov}${item.area ? ' - ' + item.area : ''}</span>
+            <span>🕒 ${item.date}</span>
+            <span>👤 ${item.seller}</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm leading-relaxed">${item.desc}</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="showToast('جاري الاتصال بالرقم: ${item.phone}')" class="h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">📞 اتصال (${item.phone})</button>
+            <button onclick="showToast('تم فتح واتساب مع ${item.seller}')" class="h-10 rounded-lg bg-[var(--success)] text-[var(--background)] text-xs font-semibold hover:opacity-90">💬 واتساب</button>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] flex justify-end">
+            <button onclick="reportAd(${item.id})" class="text-xs text-[var(--error)] hover:underline">🚩 الإبلاغ عن هذا الإعلان</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); }
+
+    function reportAd(id) {
+      state.reports.unshift({
+        id: Date.now(), listingId: id, reason: 'بلاغ من أحد المستخدمين لمراجعة المحتوى',
+        reporter: getCurrentUser()?.name || 'زائر', date: 'الآن', status: 'open'
+      });
+      saveState(); updateBadges(); closeDetailModal();
+      showToast('تم إرسال البلاغ للإدارة بنجاح', 'warning');
+    }
+
+    // ==================== ADMIN DASHBOARD ====================
+    function renderAdmin() {
+      renderAdminKPIs();
+      renderAdminChart();
+      switchAdminTab(currentAdminTab);
+      updateBadges();
+    }
+
+    function renderAdminKPIs() {
+      const total = state.listings.length;
+      const pendingAds = state.listings.filter(l => l.status === 'pending').length;
+      const pendingPays = state.payments.filter(p => p.status === 'pending').length;
+      const revenue = state.payments.filter(p => p.status === 'approved').reduce((s, p) => s + p.amount, 0);
+
+      const cards = [
+        { label: 'إجمالي الإعلانات', val: total, color: 'text-[var(--foreground)]' },
+        { label: 'إعلانات قيد المراجعة', val: pendingAds, color: 'text-[var(--warning)]' },
+        { label: 'طلبات دفع معلّقة', val: pendingPays, color: 'text-[var(--error)]' },
+        { label: 'المستخدمون', val: state.users.length, color: 'text-[var(--link)]' },
+        { label: 'إيرادات مؤكدة', val: formatPrice(revenue), color: 'text-[var(--success)]' }
+      ];
+      document.getElementById('admin-kpis').innerHTML = cards.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)] mb-1">${c.label}</div>
+          <div class="text-xl font-bold ${c.color}">${c.val}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminChart() {
+      const counts = {};
+      CATEGORIES.filter(c => c.id !== 'all').forEach(c => counts[c.id] = 0);
+      state.listings.forEach(l => { if (counts[l.category] !== undefined) counts[l.category]++; });
+      const entries = Object.entries(counts);
+      const maxVal = Math.max(1, ...entries.map(e => e[1]));
+
+      document.getElementById('admin-chart').innerHTML = `<div class="space-y-2.5">` + entries.map(([cat, count]) => {
+        const pct = Math.round((count / maxVal) * 100);
+        return `
+          <div class="flex items-center gap-3 text-xs">
+            <div class="w-24 shrink-0 text-[var(--muted-foreground)] truncate">${CAT_ICONS[cat]} ${cat}</div>
+            <div class="flex-1 h-5 rounded-md bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+              <div class="h-full rounded-md transition-all duration-300" style="width: ${pct}%; background-color: ${CAT_COLORS[cat]};"></div>
+            </div>
+            <div class="w-8 text-left font-bold tabular-nums">${count}</div>
+          </div>`;
+      }).join('') + `</div>`;
+    }
+
+    function switchAdminTab(tab) {
+      currentAdminTab = tab;
+      ['payments', 'ads', 'users', 'reports', 'settings'].forEach(t => {
+        document.getElementById('admin-tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.className = t === tab
+          ? 'admin-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-[var(--primary)] text-[var(--primary)] whitespace-nowrap'
+          : 'admin-tab px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap';
+      });
+      if (tab === 'payments') renderAdminPayments();
+      if (tab === 'ads') renderAdminAds();
+      if (tab === 'users') renderAdminUsers();
+      if (tab === 'reports') renderAdminReports();
+      if (tab === 'settings') renderAdminSettings();
+    }
+
+    function renderAdminPayments() {
+      const tbody = document.getElementById('admin-payments-tbody');
+      if (state.payments.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-xs text-[var(--muted-foreground)]">لا توجد طلبات دفع حالياً</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.payments.map(p => `
+        <tr class="hover:bg-[var(--background)]/50">
+          <td class="px-4 py-3 font-medium">${p.userName}<div class="text-xs text-[var(--muted-foreground)]">${p.date}</div></td>
+          <td class="px-4 py-3 text-xs">${p.pkgName} (+${p.credits} إعلان)</td>
+          <td class="px-4 py-3 text-xs font-bold text-[var(--primary)]">${formatPrice(p.amount)}</td>
+          <td class="px-4 py-3 text-xs">${p.method}<div class="font-mono text-[var(--muted-foreground)]">${p.senderPhone} | ${p.ref}</div></td>
+          <td class="px-4 py-3">
+            ${p.status === 'approved' ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--success)]/15 text-[var(--success)]">مقبول</span>`
+            : p.status === 'rejected' ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--error)]/15 text-[var(--error)]">مرفوض</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--warning)]/15 text-[var(--warning)]">بانتظار التأكيد</span>`}
+          </td>
+          <td class="px-4 py-3">
+            ${p.status === 'pending' ? `
+              <div class="flex items-center gap-1.5">
+                <button onclick="approvePayment(${p.id})" class="px-2.5 py-1 rounded bg-[var(--success)]/15 text-[var(--success)] text-xs font-semibold hover:opacity-80">تأكيد وتفعيل</button>
+                <button onclick="rejectPayment(${p.id})" class="px-2.5 py-1 rounded bg-[var(--error)]/15 text-[var(--error)] text-xs font-semibold hover:opacity-80">رفض</button>
+              </div>` : `<span class="text-xs text-[var(--muted-foreground)]">مكتمل</span>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function approvePayment(id) {
+      const p = state.payments.find(x => x.id === id);
+      if (!p || p.status !== 'pending') return;
+      p.status = 'approved';
+      const user = state.users.find(u => u.id === p.userId);
+      if (user) user.paidCredits += p.credits;
+      saveState();
+      renderAdmin();
+      updateUserUI();
+      showToast(`تم تأكيد الدفع وإضافة ${p.credits} إعلانات لحساب ${p.userName}`);
+    }
+
+    function rejectPayment(id) {
+      const p = state.payments.find(x => x.id === id);
+      if (!p) return;
+      p.status = 'rejected';
+      saveState();
+      renderAdmin();
+      showToast('تم رفض طلب الدفع', 'error');
+    }
+
+    function setAdminAdFilter(f) { currentAdminAdFilter = f; renderAdminAds(); }
+
+    function renderAdminAds() {
+      ['all', 'pending', 'active', 'rejected'].forEach(f => {
+        document.getElementById('adfilter-' + f).className = f === currentAdminAdFilter
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border border-[var(--primary)]'
+          : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]';
+      });
+      const list = currentAdminAdFilter === 'all' ? state.listings : state.listings.filter(l => l.status === currentAdminAdFilter);
+      const tbody = document.getElementById('admin-ads-tbody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-xs text-[var(--muted-foreground)]">لا توجد إعلانات</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(l => `
+        <tr class="hover:bg-[var(--background)]/50">
+          <td class="px-4 py-3"><div class="font-medium text-sm">${l.title}</div><div class="text-xs text-[var(--muted-foreground)]">${l.seller} ${l.featured ? '• ⭐ مميز' : ''}</div></td>
+          <td class="px-4 py-3 text-xs">${l.category}</td>
+          <td class="px-4 py-3 text-xs">${l.gov}</td>
+          <td class="px-4 py-3 text-xs font-semibold whitespace-nowrap">${formatPrice(l.price)}</td>
+          <td class="px-4 py-3">
+            ${l.status === 'active' ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--success)]/15 text-[var(--success)]">نشط</span>`
+            : l.status === 'pending' ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--warning)]/15 text-[var(--warning)]">قيد المراجعة</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--error)]/15 text-[var(--error)]">مرفوض</span>`}
+          </td>
+          <td class="px-4 py-3 flex items-center gap-1.5 flex-wrap">
+            ${l.status !== 'active' ? `<button onclick="updateAdStatus(${l.id}, 'active')" class="px-2 py-1 rounded bg-[var(--success)]/15 text-[var(--success)] text-xs font-semibold">قبول</button>` : ''}
+            ${l.status !== 'rejected' ? `<button onclick="updateAdStatus(${l.id}, 'rejected')" class="px-2 py-1 rounded bg-[var(--warning)]/15 text-[var(--warning)] text-xs font-semibold">رفض</button>` : ''}
+            <button onclick="toggleFeature(${l.id})" class="px-2 py-1 rounded border border-[var(--border)] text-xs">${l.featured ? 'إلغاء التمييز' : 'تمييز ⭐'}</button>
+            <button onclick="deleteAd(${l.id})" class="px-2 py-1 rounded bg-[var(--error)]/15 text-[var(--error)] text-xs font-semibold">حذف</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateAdStatus(id, status) {
+      const ad = state.listings.find(l => l.id === id);
+      if (ad) ad.status = status;
+      saveState(); renderAdmin();
+      showToast(status === 'active' ? 'تم قبول ونشر الإعلان' : 'تم رفض الإعلان');
+    }
+    function toggleFeature(id) {
+      const ad = state.listings.find(l => l.id === id);
+      if (ad) ad.featured = !ad.featured;
+      saveState(); renderAdmin();
+      showToast(ad.featured ? 'تم تمييز الإعلان' : 'تم إلغاء التمييز');
+    }
+    function deleteAd(id) {
+      state.listings = state.listings.filter(l => l.id !== id);
+      saveState(); renderAdmin();
+      showToast('تم حذف الإعلان', 'error');
+    }
+
+    function renderAdminUsers() {
+      document.getElementById('admin-users-tbody').innerHTML = state.users.map(u => `
+        <tr class="hover:bg-[var(--background)]/50">
+          <td class="px-4 py-3 font-medium">${u.name} ${u.verified ? '<span class="text-[var(--link)]">✓</span>' : ''}</td>
+          <td class="px-4 py-3 text-xs font-mono">${u.phone}</td>
+          <td class="px-4 py-3 text-xs">${u.freeUsed} / ${state.settings.freeAdsLimit}</td>
+          <td class="px-4 py-3 text-xs font-bold text-[var(--primary)]">${u.paidCredits}</td>
+          <td class="px-4 py-3">${u.banned ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--error)]/15 text-[var(--error)]">محظور</span>` : `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--success)]/15 text-[var(--success)]">نشط</span>`}</td>
+          <td class="px-4 py-3 flex items-center gap-1.5 flex-wrap">
+            <button onclick="addCredit(${u.id})" class="px-2 py-1 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-xs font-semibold">+1 إعلان</button>
+            <button onclick="toggleVerify(${u.id})" class="px-2 py-1 rounded border border-[var(--border)] text-xs">${u.verified ? 'إلغاء توثيق' : 'توثيق'}</button>
+            <button onclick="toggleBan(${u.id})" class="px-2 py-1 rounded text-xs font-semibold ${u.banned ? 'bg-[var(--success)]/15 text-[var(--success)]' : 'bg-[var(--error)]/15 text-[var(--error)]'}">${u.banned ? 'فك حظر' : 'حظر'}</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    function addCredit(id) {
+      const u = state.users.find(x => x.id === id);
+      if (u) { u.paidCredits++; saveState(); renderAdminUsers(); updateUserUI(); showToast('تمت إضافة إعلان لرصيد ' + u.name); }
+    }
+    function toggleVerify(id) {
+      const u = state.users.find(x => x.id === id);
+      if (u) { u.verified = !u.verified; saveState(); renderAdminUsers(); showToast('تم تحديث التوثيق'); }
+    }
+    function toggleBan(id) {
+      const u = state.users.find(x => x.id === id);
+      if (u) { u.banned = !u.banned; saveState(); renderAdminUsers(); showToast(u.banned ? 'تم حظر المستخدم' : 'تم فك الحظر', u.banned ? 'error' : 'success'); }
+    }
+
+    function renderAdminReports() {
+      const container = document.getElementById('admin-reports-list');
+      if (state.reports.length === 0) {
+        container.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs text-[var(--muted-foreground)]">لا توجد بلاغات حالياً</div>`;
+        return;
+      }
+      container.innerHTML = state.reports.map(r => {
+        const ad = state.listings.find(l => l.id === r.listingId);
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="font-semibold text-sm">${ad ? ad.title : 'إعلان محذوف'}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">السبب: ${r.reason} • المُبلّغ: ${r.reporter} • ${r.date}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              ${r.status === 'open'
+                ? `<button onclick="resolveReport(${r.id})" class="px-3 py-1.5 rounded-lg bg-[var(--success)]/15 text-[var(--success)] text-xs font-semibold">إغلاق البلاغ</button>
+                   ${ad ? `<button onclick="deleteAd(${ad.id}); resolveReport(${r.id})" class="px-3 py-1.5 rounded-lg bg-[var(--error)]/15 text-[var(--error)] text-xs font-semibold">حذف الإعلان</button>` : ''}`
+                : `<span class="px-2.5 py-1 rounded-full text-xs bg-[var(--background)] text-[var(--muted-foreground)] border border-[var(--border)]">تمت المراجعة</span>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+    function resolveReport(id) {
+      const r = state.reports.find(x => x.id === id);
+      if (r) r.status = 'closed';
+      saveState(); updateBadges(); renderAdminReports();
+      showToast('تم إغلاق البلاغ');
+    }
+
+    function renderAdminSettings() {
+      document.getElementById('set-phone').value = state.settings.paymentPhone;
+      document.getElementById('set-free-limit').value = state.settings.freeAdsLimit;
+      document.getElementById('set-pkg-1').value = state.settings.pkg1Price;
+      document.getElementById('set-pkg-5').value = state.settings.pkg5Price;
+      document.getElementById('set-pkg-10').value = state.settings.pkg10Price;
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      state.settings.paymentPhone = document.getElementById('set-phone').value.trim();
+      state.settings.freeAdsLimit = Number(document.getElementById('set-free-limit').value);
+      state.settings.pkg1Price = Number(document.getElementById('set-pkg-1').value);
+      state.settings.pkg5Price = Number(document.getElementById('set-pkg-5').value);
+      state.settings.pkg10Price = Number(document.getElementById('set-pkg-10').value);
+      saveState();
+      updateUserUI();
+      showToast('تم حفظ إعدادات المنصة والباقات بنجاح');
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      renderAdmin();
+      updateUserUI();
+      showToast('تمت إعادة ضبط البيانات التجريبية');
+    }
+
+    // Init
+    renderCategoryPills();
+    switchView('marketplace');
+  </script>
+</body>
+</html>
